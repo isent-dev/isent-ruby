@@ -36,8 +36,9 @@ module Isent
 
       @requester = Requester.new(
         api_key: key.to_s,
-        base_url: [base_url, ENV.fetch("ISENT_BASE_URL", nil), DEFAULT_BASE_URL]
-                  .find { |value| !Util.blank?(value) }.to_s.sub(%r{/+\z}, ""),
+        base_url: strip_trailing_slashes(
+          [base_url, ENV.fetch("ISENT_BASE_URL", nil), DEFAULT_BASE_URL].find { |value| !Util.blank?(value) }
+        ),
         timeout: timeout,
         max_retries: max_retries,
         headers: headers,
@@ -64,6 +65,12 @@ module Isent
     end
 
     private
+
+    def strip_trailing_slashes(url)
+      value = url.to_s
+      value = value.delete_suffix("/") while value.end_with?("/")
+      value
+    end
 
     attr_reader :requester
 
