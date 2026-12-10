@@ -175,10 +175,12 @@ jobs:
         run: |
           bundle install --quiet
           bundle exec sigstore-cli sign "$GEM_FILE" --bundle "$GEM_FILE.sigstore.json"
-      - if: steps.registry.outputs.published != 'true'
+      - name: Configure RubyGems trusted publishing
+        if: steps.registry.outputs.published != 'true'
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
         with:
-          owner: ${{ vars.RUBYGEMS_OWNER }}
+          # A pending publisher uses the account ID. Registry ownership checks use the handle.
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
       - name: Push the gem
         if: steps.registry.outputs.published != 'true'
         env:
