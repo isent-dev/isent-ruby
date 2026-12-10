@@ -1,0 +1,291 @@
+# The official Ruby SDK for the isent email API.
+module Isent
+  VERSION: String
+
+  # Per-call options: the `request_options:` keyword of every method.
+  type request_options = { ?idempotency_key: String?, ?timeout: Numeric, ?headers: Hash[String, String], ?max_retries: Integer }
+
+  # A JSON value as sent to or returned by the API.
+  type json = String | Integer | Float | bool | nil | Array[json] | Hash[String | Symbol, json] | Time | Date
+
+  class Error < StandardError
+    attr_reader name: String
+    attr_reader status_code: Integer?
+    attr_reader request_id: String?
+    attr_reader headers: Hash[String, String]
+
+    def self.default_name: () -> String
+    def initialize: (?String? message, ?name: String?, ?status_code: Integer?, ?request_id: String?, ?headers: Hash[String, String]?) -> void
+    def to_h: () -> { name: String, status_code: Integer?, message: String, request_id: String? }
+  end
+
+  class MissingApiKeyError < Error
+  end
+
+  class ConnectionError < Error
+  end
+
+  class TimeoutError < ConnectionError
+  end
+
+  class InvalidAttachmentError < Error
+  end
+
+  class APIError < Error
+    STATUS_CLASSES: Hash[Integer, singleton(APIError)]
+
+    def self.for_status: (Integer status) -> singleton(APIError)
+  end
+
+  class ClientError < APIError
+  end
+
+  class ServerError < APIError
+  end
+
+  class BadRequestError < ClientError
+  end
+
+  class AuthenticationError < ClientError
+  end
+
+  class PermissionDeniedError < ClientError
+  end
+
+  class NotFoundError < ClientError
+  end
+
+  class ConflictError < ClientError
+  end
+
+  class PayloadTooLargeError < ClientError
+  end
+
+  class UnprocessableEntityError < ClientError
+  end
+
+  class RateLimitError < ClientError
+  end
+
+  class WebhookVerificationError < Error
+    def initialize: (String reason, String message) -> void
+    def reason: () -> String
+  end
+
+  module Util
+    BACKOFF_BASE: Float
+    BACKOFF_CAP: Float
+
+    def self.uuid_v7: (?Integer now_ms) -> String
+    def self.encode_path: (untyped segment) -> String
+    def self.parse_retry_after: (String? value, ?Time now) -> Float?
+    def self.backoff: (Integer attempt, ?_Rand random) -> Float
+    def self.blank?: (untyped value) -> bool
+    def self.lowercase_keys: (Hash[untyped, untyped]? hash) -> Hash[String, String]
+
+    interface _Rand
+      def rand: () -> Float
+    end
+  end
+
+  class Response
+    class RateLimit < Struct[Integer?]
+      attr_accessor limit: Integer?
+      attr_accessor remaining: Integer?
+      attr_accessor reset: Integer?
+
+      def self.new: (?limit: Integer?, ?remaining: Integer?, ?reset: Integer?) -> instance
+    end
+
+    attr_reader status: Integer
+    attr_reader headers: Hash[String, String]
+
+    def initialize: (Integer status, Hash[String, String] headers) -> void
+    def request_id: () -> String?
+    def idempotent_replayed?: () -> bool
+    def rate_limit: () -> RateLimit
+    def inspect: () -> String
+  end
+
+  # What a transport answers.
+  interface _Transport
+    def call: (method: Symbol, url: String, headers: Hash[String, String], body: String?, timeout: Numeric) -> Transport::Result
+  end
+
+  class Transport
+    class Result < Struct[untyped]
+      attr_accessor status: Integer
+      attr_accessor headers: Hash[String, String]
+      attr_accessor body: String
+
+      def self.new: (status: Integer, headers: Hash[String, String], body: String) -> instance
+    end
+
+    class BodyTooLarge < StandardError
+    end
+
+    METHODS: Hash[Symbol, singleton(Net::HTTPRequest)]
+
+    def call: (method: Symbol, url: String, headers: Hash[String, String], body: String?, timeout: Numeric, ?max_body_bytes: Integer?) -> Result
+  end
+
+  class Requester
+    REQUEST_OPTIONS: Array[Symbol]
+    MAX_RETRY_AFTER: Float
+
+    attr_reader base_url: String
+    attr_reader timeout: Numeric
+    attr_reader max_retries: Integer
+    attr_reader transport: _Transport
+
+    def self.options: (request_options? request_options) -> Hash[Symbol, untyped]
+    def initialize: (api_key: String, base_url: String, timeout: Numeric, max_retries: Integer, headers: Hash[untyped, untyped]?, transport: _Transport) -> void
+    def inspect: () -> String
+    def timeout_for: (Hash[Symbol, untyped] options) -> Numeric
+    def request: (Symbol method, String path, ?query: Hash[Symbol, untyped]?, ?body: json, ?idempotent: bool, ?options: Hash[Symbol, untyped]) -> [untyped, Response]
+  end
+
+  class Model
+    def self.attributes: () -> Hash[String, untyped]
+    FILTERED: String
+
+    def self.secret_attributes: () -> Array[String]
+    def self.attribute: (Symbol name, ?untyped type, ?wire: String?, ?secret: bool) -> Symbol
+    def self.build: (untyped value, ?Response? last_response) -> untyped
+    def self.coerce: (untyped type, untyped value) -> untyped
+    def self.plain: (untyped value) -> untyped
+    def self.wire: (untyped value) -> untyped
+
+    # The HTTP answer this object came from; nil for nested objects.
+    attr_reader last_response: Response?
+
+    def initialize: (?Hash[String | Symbol, untyped] values, ?Response? last_response) -> void
+    def []: (String | Symbol key) -> untyped
+    def key?: (String | Symbol key) -> bool
+    def fetch: (String | Symbol key, *untyped default) ?{ (String key) -> untyped } -> untyped
+    def keys: () -> Array[Symbol]
+    def dig: (String | Symbol key, *untyped rest) -> untyped
+    def to_h: () -> Hash[Symbol, untyped]
+    def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+    def as_json: (*untyped) -> Hash[String, untyped]
+    def to_json: (*untyped) -> String
+    def ==: (untyped other) -> bool
+    alias eql? ==
+    def hash: () -> Integer
+    def inspect: () -> String
+    def to_s: () -> String
+    def pretty_print: (untyped printer) -> void
+  end
+
+  # One page of a list.
+  class List[T] < Model
+    include Enumerable[T]
+
+    def self.of: (singleton(Model) item) -> singleton(List)
+    def object: () -> String?
+    def has_more: () -> bool?
+    def has_more?: () -> bool
+    def data: () -> Array[T]
+    def each: () { (T) -> void } -> self
+            | () -> Enumerator[T, self]
+    def size: () -> Integer
+    alias length size
+    def empty?: () -> bool
+  end
+
+  class Attachment
+    SOURCES: Array[Symbol]
+    KEYS: Array[Symbol]
+    MAX_REDIRECTS: Integer
+    MAX_DOWNLOAD_BYTES: Integer
+    KEYWORD_KINDS: Array[Symbol]
+
+    # An attachment given to emails.send: an Attachment, or a Hash with one source.
+    type input = Attachment | {
+      ?content: String, ?bytes: String, ?path: String | _ToPath, ?io: _Reader, ?url: String,
+      ?filename: String, ?content_type: String
+    }
+
+    interface _Reader
+      def read: () -> String?
+    end
+
+    interface _ToPath
+      def to_path: () -> String
+    end
+
+    attr_reader filename: String
+    attr_reader content: String
+    attr_reader content_type: String?
+
+    def initialize: (filename: String, content: String, ?content_type: String?, ?shown_filename: String?) -> void
+    def self.from_path: (String | _ToPath path, ?filename: String?, ?content_type: String?) -> Attachment
+    def self.from_bytes: (String bytes, filename: String, ?content_type: String?) -> Attachment
+    def self.from_io: (_Reader io, ?filename: String?, ?content_type: String?) -> Attachment
+    def self.from_url: (String url, ?filename: String?, ?content_type: String?, ?timeout: Numeric, ?transport: _Transport) -> Attachment
+    def self.encode: (input item, timeout: Numeric, transport: _Transport) -> Hash[Symbol, String]
+    def to_h: () -> Hash[Symbol, String]
+    def inspect: () -> String
+  end
+
+  module Webhooks
+    DEFAULT_TOLERANCE: Integer
+    SECRET_PREFIX: String
+
+    # A Hash in any letter case, a Rack env, or an object with [] (Rails' request.headers).
+    type headers = Hash[String, String | Array[String] | nil] | _HeaderReader
+
+    interface _HeaderReader
+      def []: (String name) -> String?
+    end
+
+    def self.verify: (payload: String, headers: headers, secret: String, ?tolerance: Integer, ?now: Time | Integer | nil) -> Models::WebhookEvent
+    def self.sign: (id: String, timestamp: Integer | Time, payload: String, secret: String) -> String
+    def self.headers_for: (id: String, payload: String, secret: String, ?timestamp: Integer | Time) -> Hash[String, String]
+    def self.header: (headers headers, String name) -> String?
+  end
+
+  class Client
+    DEFAULT_BASE_URL: String
+    DEFAULT_TIMEOUT: Integer
+    DEFAULT_MAX_RETRIES: Integer
+
+    attr_reader emails: Resources::Emails
+    attr_reader domains: Resources::Domains
+    attr_reader api_keys: Resources::ApiKeys
+    attr_reader contacts: Resources::Contacts
+    attr_reader segments: Resources::Segments
+    attr_reader topics: Resources::Topics
+    attr_reader broadcasts: Resources::Broadcasts
+    attr_reader templates: Resources::Templates
+    attr_reader events: Resources::Events
+    attr_reader webhooks: Resources::Webhooks
+    attr_reader suppressions: Resources::Suppressions
+
+    def initialize: (?api_key: String?, ?base_url: String?, ?timeout: Numeric, ?max_retries: Integer, ?headers: Hash[String, String], ?transport: _Transport?) -> void
+    def base_url: () -> String
+    def timeout: () -> Numeric
+    def max_retries: () -> Integer
+    def inspect: () -> String
+  end
+
+  # The `mail` gem delivery method (ActionMailer's :isent).
+  class DeliveryMethod
+    CLIENT_OPTIONS: Array[Symbol]
+    TAGS_HEADER: String
+    SCHEDULED_AT_HEADER: String
+    IDEMPOTENCY_KEY_HEADER: String
+    EMAIL_ID_HEADER: String
+    CONTROL_HEADERS: Array[String]
+    SKIPPED_HEADERS: Array[String]
+    SKIPPED_HEADER_PREFIXES: Array[String]
+
+    attr_accessor settings: Hash[Symbol, untyped]
+
+    def initialize: (?Hash[Symbol | String, untyped] settings) -> void
+    def deliver!: (untyped message) -> untyped
+    def inspect: () -> String
+    def self.params: (untyped message) -> Hash[Symbol, untyped]
+    def self.header_value: (untyped message, String name) -> String?
+  end
+end

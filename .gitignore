@@ -1,0 +1,5 @@
+coverage/
+*.gem
+prism.log
+tests/contract/prism/node_modules/
+.DS_Store

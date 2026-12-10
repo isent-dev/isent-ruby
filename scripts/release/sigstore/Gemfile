@@ -1,0 +1,6 @@
+# The Sigstore signer for the RubyGems release (release.yml, ruby job), locked with checksums (Gemfile.lock) so the
+# release environment installs exactly these gems. Regenerate with Ruby 3.4:
+#   bundle lock --update && bundle lock --add-checksums
+source "https://rubygems.org"
+
+gem "sigstore-cli", "0.3.0"
