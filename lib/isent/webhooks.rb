@@ -104,9 +104,33 @@ module Isent
         )
       end
 
-      [id, timestamp, signature.gsub(/([A-Za-z0-9]+,[^\s,]+)\s*,\s*(?=[A-Za-z0-9]+,)/, '\1 ').split]
+      [id, timestamp, split_signatures(signature)]
     end
     private_class_method :required_headers
+
+    def split_signatures(signature)
+      segments = signature.split(",", -1)
+      return signature.split if segments.length < 3
+
+      rebuilt = +segments[0]
+      prev_sep = false
+      (0...(segments.length - 1)).each do |idx|
+        sep = !prev_sep && separator_comma?(segments, idx)
+        rebuilt << (sep ? " " : ",") << segments[idx + 1]
+        prev_sep = sep
+      end
+      rebuilt.split
+    end
+    private_class_method :split_signatures
+
+    def separator_comma?(segments, idx)
+      return false unless idx.positive? && idx + 1 < segments.length - 1
+
+      curr = segments[idx].rstrip
+      segments[idx - 1].match?(/[A-Za-z0-9]\z/) && !curr.empty? && !curr.match?(/\s/) &&
+        segments[idx + 1].lstrip.match?(/\A[A-Za-z0-9]+\z/)
+    end
+    private_class_method :separator_comma?
 
     def check_timestamp(timestamp, tolerance, now)
       unless timestamp.match?(/\A\d+\z/)
