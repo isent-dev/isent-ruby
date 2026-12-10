@@ -1,1 +1,16 @@
 # Changelog
+
+## [1.0.0](https://github.com/isent-dev/isent-ruby/compare/v0.1.0...v1.0.0) (2026-12-10)
+
+
+### Features
+
+* first release of isent-ruby ([0ab9828](https://github.com/isent-dev/isent-ruby/commit/0ab98281a1b1da6f1a206e22e13eecf64e458a54))
+
+
+### Bug Fixes
+
+* eliminate polynomial regexes in base_url trimming and webhook signature parsing ([#3](https://github.com/isent-dev/isent-ruby/issues/3)) ([56b174f](https://github.com/isent-dev/isent-ruby/commit/56b174fdfb97b4ef7c6a066363b352eeaf3b5073))
+* **release:** Use the RubyGems account ID for the pending publisher ([#4](https://github.com/isent-dev/isent-ruby/issues/4)) ([5feb87b](https://github.com/isent-dev/isent-ruby/commit/5feb87b6efc92843ceb1a5a5e7b2fd354e6faf83))
+
+## Changelog
