@@ -1,0 +1,233 @@
+module Isent
+  class Resource
+    def initialize: (Requester requester) -> void
+    def inspect: () -> String
+  end
+
+  module Resources
+    # One email of emails.batch: the fields of SendEmailRequest without attachments and scheduling.
+    type email = {
+      ?from: String, to: String | Array[String], ?cc: String | Array[String], ?bcc: String | Array[String],
+      ?reply_to: String | Array[String], ?subject: String, ?html: String, ?text: String,
+      ?tags: Array[{ name: String, value: String }], ?headers: Hash[String, String],
+      ?template: { id: String, ?variables: Hash[String | Symbol, untyped] }
+    }
+
+    type topic_subscription = { id: String, subscribed: bool }
+
+    class Emails < Resource
+      SEND_PARAMS: Array[Symbol]
+      BATCH_PARAMS: Array[Symbol]
+      RECIPIENTS: Array[Symbol]
+      LIST_PARAMS: Array[Symbol]
+      UPDATE_PARAMS: Array[Symbol]
+
+      def send: (
+                  ?from: String, to: String | Array[String], ?cc: String | Array[String], ?bcc: String | Array[String],
+                  ?reply_to: String | Array[String], ?subject: String, ?html: String, ?text: String,
+                  ?tags: Array[{ name: String, value: String }], ?headers: Hash[String, String],
+                  ?attachments: Array[Attachment::input], ?scheduled_at: String | Time | Date,
+                  ?template: { id: String, ?variables: Hash[String | Symbol, untyped] },
+                  ?request_options: request_options?
+                ) -> Models::SendEmailResponse
+              | (Symbol | String name, *untyped args, **untyped kwargs) ?{ (*untyped) -> untyped } -> untyped
+      def send_email: (
+                        ?from: String, to: String | Array[String], ?cc: String | Array[String], ?bcc: String | Array[String],
+                        ?reply_to: String | Array[String], ?subject: String, ?html: String, ?text: String,
+                        ?tags: Array[{ name: String, value: String }], ?headers: Hash[String, String],
+                        ?attachments: Array[Attachment::input], ?scheduled_at: String | Time | Date,
+                        ?template: { id: String, ?variables: Hash[String | Symbol, untyped] },
+                        ?request_options: request_options?
+                      ) -> Models::SendEmailResponse
+      def batch: (Array[email] emails, ?request_options: request_options?) -> Models::SendBatchResponse
+      def list: (?limit: Integer, ?after: String, ?request_options: request_options?) -> Models::EmailList
+      def iterate: (?limit: Integer, ?after: String, ?request_options: request_options?) -> Enumerator::Lazy[Models::Email, void]
+                 | (?limit: Integer, ?after: String, ?request_options: request_options?) { (Models::Email) -> void } -> nil
+      def get: (String id, ?request_options: request_options?) -> Models::EmailDetail
+      def update: (String id, scheduled_at: String | Time | Date, ?request_options: request_options?) -> Models::Email
+      def cancel: (String id, ?request_options: request_options?) -> Models::Email
+    end
+
+    class Domains < Resource
+      CREATE_PARAMS: Array[Symbol]
+      UPDATE_PARAMS: Array[Symbol]
+
+      def list: (?request_options: request_options?) -> Models::DomainList
+      def create: (name: String, ?region: String, ?return_path: String, ?open_tracking: bool, ?click_tracking: bool,
+                   ?tls: String, ?tracking_subdomain: String, ?receiving: bool,
+                   ?request_options: request_options?) -> Models::Domain
+      def get: (String id, ?request_options: request_options?) -> Models::Domain
+      def update: (String id, ?open_tracking: bool, ?click_tracking: bool, ?tls: String, ?tracking_subdomain: String?,
+                   ?sending: bool, ?receiving: bool, ?ip_pool: String, ?dedicated_ip_id: String?,
+                   ?request_options: request_options?) -> Models::Domain
+      def delete: (String id, ?request_options: request_options?) -> Models::DeletedObject
+      def verify: (String id, ?request_options: request_options?) -> Models::Domain
+    end
+
+    class ApiKeys < Resource
+      CREATE_PARAMS: Array[Symbol]
+
+      def list: (?request_options: request_options?) -> Models::ApiKeyList
+      def create: (name: String, ?permission: String, ?domain_id: String, ?mode: String,
+                   ?request_options: request_options?) -> Models::ApiKeyCreated
+      def delete: (String id, ?request_options: request_options?) -> Models::DeletedObject
+    end
+
+    class Contacts < Resource
+      LIST_PARAMS: Array[Symbol]
+      CREATE_PARAMS: Array[Symbol]
+      UPDATE_PARAMS: Array[Symbol]
+
+      attr_reader topics: ContactTopics
+
+      def list: (?search: String, ?segment_id: String, ?limit: Integer, ?after: String,
+                 ?request_options: request_options?) -> Models::ContactList
+      def iterate: (?search: String, ?segment_id: String, ?limit: Integer, ?after: String,
+                    ?request_options: request_options?) -> Enumerator::Lazy[Models::Contact, void]
+                 | (?search: String, ?segment_id: String, ?limit: Integer, ?after: String,
+                    ?request_options: request_options?) { (Models::Contact) -> void } -> nil
+      def create: (email: String, ?first_name: String, ?last_name: String, ?unsubscribed: bool,
+                   ?properties: Hash[String | Symbol, String | Numeric | bool | nil], ?topics: Array[topic_subscription],
+                   ?segment_ids: Array[String], ?request_options: request_options?) -> Models::Contact
+      def get: (String id_or_email, ?request_options: request_options?) -> Models::Contact
+      def update: (String id_or_email, ?first_name: String?, ?last_name: String?, ?unsubscribed: bool,
+                   ?properties: Hash[String | Symbol, String | Numeric | bool | nil], ?topics: Array[topic_subscription],
+                   ?request_options: request_options?) -> Models::Contact
+      def delete: (String id_or_email, ?request_options: request_options?) -> Models::DeletedObject
+    end
+
+    class ContactTopics < Resource
+      def list: (String id_or_email, ?request_options: request_options?) -> Models::ContactTopicList
+      def update: (String id_or_email, Array[topic_subscription] topics, ?request_options: request_options?) -> Models::ContactTopicList
+    end
+
+    class Segments < Resource
+      CREATE_PARAMS: Array[Symbol]
+      UPDATE_PARAMS: Array[Symbol]
+
+      attr_reader contacts: SegmentContacts
+
+      def list: (?request_options: request_options?) -> Models::SegmentList
+      def create: (name: String, ?filter: Hash[String | Symbol, untyped], ?request_options: request_options?) -> Models::Segment
+      def get: (String id, ?request_options: request_options?) -> Models::Segment
+      def update: (String id, ?name: String, ?filter: Hash[String | Symbol, untyped]?, ?request_options: request_options?) -> Models::Segment
+      def delete: (String id, ?request_options: request_options?) -> Models::DeletedObject
+    end
+
+    class SegmentContacts < Resource
+      ADD_PARAMS: Array[Symbol]
+
+      def add: (String segment_id, ?contact_ids: Array[String], ?emails: Array[String],
+                ?request_options: request_options?) -> Models::SegmentContactsAdded
+      def remove: (String segment_id, String contact_id, ?request_options: request_options?) -> Models::SegmentContactRemoved
+    end
+
+    class Topics < Resource
+      CREATE_PARAMS: Array[Symbol]
+      UPDATE_PARAMS: Array[Symbol]
+
+      def list: (?request_options: request_options?) -> Models::TopicList
+      def create: (name: String, ?description: String, ?default_subscription: String, ?visibility: String,
+                   ?request_options: request_options?) -> Models::Topic
+      def get: (String id, ?request_options: request_options?) -> Models::Topic
+      def update: (String id, ?name: String, ?description: String?, ?default_subscription: String, ?visibility: String,
+                   ?request_options: request_options?) -> Models::Topic
+      def delete: (String id, ?request_options: request_options?) -> Models::DeletedObject
+    end
+
+    class Broadcasts < Resource
+      LIST_PARAMS: Array[Symbol]
+      CREATE_PARAMS: Array[Symbol]
+      UPDATE_PARAMS: Array[Symbol]
+      SEND_PARAMS: Array[Symbol]
+
+      def list: (?limit: Integer, ?after: String, ?request_options: request_options?) -> Models::BroadcastList
+      def iterate: (?limit: Integer, ?after: String, ?request_options: request_options?) -> Enumerator::Lazy[Models::Broadcast, void]
+                 | (?limit: Integer, ?after: String, ?request_options: request_options?) { (Models::Broadcast) -> void } -> nil
+      def create: (name: String, ?segment_id: String?, ?topic_id: String?, ?template_id: String?, ?from: String?,
+                   ?reply_to: String?, ?subject: String, ?preview_text: String?, ?html: String?, ?text: String?,
+                   ?request_options: request_options?) -> Models::Broadcast
+      def get: (String id, ?request_options: request_options?) -> Models::Broadcast
+      def update: (String id, ?name: String, ?segment_id: String?, ?topic_id: String?, ?template_id: String?,
+                   ?from: String?, ?reply_to: String?, ?subject: String, ?preview_text: String?, ?html: String?,
+                   ?text: String?, ?request_options: request_options?) -> Models::Broadcast
+      def delete: (String id, ?request_options: request_options?) -> Models::DeletedObject
+      def send: (String | Symbol id, ?scheduled_at: String | Time | Date, ?request_options: request_options?) -> Models::Broadcast
+              | (Symbol name, *untyped args, **untyped kwargs) ?{ (*untyped) -> untyped } -> untyped
+      def send_broadcast: (String id, ?scheduled_at: String | Time | Date, ?request_options: request_options?) -> Models::Broadcast
+      def cancel: (String id, ?request_options: request_options?) -> Models::Broadcast
+    end
+
+    class Templates < Resource
+      CREATE_PARAMS: Array[Symbol]
+      UPDATE_PARAMS: Array[Symbol]
+
+      # `type` is "string", "number", "url" or "date".
+      type variable = { key: String, type: String, ?fallback: String, ?required: bool }
+
+      def list: (?request_options: request_options?) -> Models::TemplateList
+      def create: (name: String, ?alias: String, ?subject: String, ?preview_text: String, ?from: String,
+                   ?reply_to: String, ?html: String, ?text: String, ?variables: Array[variable],
+                   ?request_options: request_options?) -> Models::Template
+      def get: (String id_or_alias, ?request_options: request_options?) -> Models::Template
+      def update: (String id_or_alias, ?name: String, ?alias: String?, ?subject: String, ?preview_text: String?,
+                   ?from: String?, ?reply_to: String?, ?html: String, ?text: String?, ?variables: Array[variable],
+                   ?request_options: request_options?) -> Models::Template
+      def delete: (String id_or_alias, ?request_options: request_options?) -> Models::DeletedObject
+      def publish: (String id_or_alias, ?request_options: request_options?) -> Models::Template
+    end
+
+    class Events < Resource
+      SEND_PARAMS: Array[Symbol]
+
+      def send: (event: String, ?contact_id: String, ?email: String, ?payload: Hash[String | Symbol, untyped],
+                 ?request_options: request_options?) -> Models::EventAccepted
+              | (Symbol | String name, *untyped args, **untyped kwargs) ?{ (*untyped) -> untyped } -> untyped
+      def send_event: (event: String, ?contact_id: String, ?email: String, ?payload: Hash[String | Symbol, untyped],
+                       ?request_options: request_options?) -> Models::EventAccepted
+    end
+
+    class Suppressions < Resource
+      LIST_PARAMS: Array[Symbol]
+      CREATE_PARAMS: Array[Symbol]
+
+      def list: (?reason: String, ?search: String, ?limit: Integer, ?after: String,
+                 ?request_options: request_options?) -> Models::SuppressionList
+      def iterate: (?reason: String, ?search: String, ?limit: Integer, ?after: String,
+                    ?request_options: request_options?) -> Enumerator::Lazy[Models::Suppression, void]
+                 | (?reason: String, ?search: String, ?limit: Integer, ?after: String,
+                    ?request_options: request_options?) { (Models::Suppression) -> void } -> nil
+      def create: (email: String, ?detail: String, ?request_options: request_options?) -> Models::Suppression
+      def delete: (String email_or_id, ?request_options: request_options?) -> Models::DeletedSuppression
+    end
+
+    class Webhooks < Resource
+      CREATE_PARAMS: Array[Symbol]
+      UPDATE_PARAMS: Array[Symbol]
+      TEST_PARAMS: Array[Symbol]
+
+      attr_reader deliveries: WebhookDeliveries
+
+      def list: (?request_options: request_options?) -> Models::WebhookList
+      def create: (url: String, events: Array[String], ?description: String,
+                   ?request_options: request_options?) -> Models::WebhookWithSecret
+      def get: (String id, ?request_options: request_options?) -> Models::Webhook
+      def update: (String id, ?url: String, ?events: Array[String], ?description: String?, ?status: String,
+                   ?request_options: request_options?) -> Models::Webhook
+      def delete: (String id, ?request_options: request_options?) -> Models::DeletedObject
+      def rotate_secret: (String id, ?request_options: request_options?) -> Models::WebhookWithSecret
+      def test: (String id, ?event: String, ?request_options: request_options?) -> Models::WebhookDelivery
+      def verify: (payload: String, headers: Isent::Webhooks::headers, secret: String, ?tolerance: Integer,
+                   ?now: Time | Integer | nil) -> Models::WebhookEvent
+    end
+
+    class WebhookDeliveries < Resource
+      LIST_PARAMS: Array[Symbol]
+
+      def list: (String webhook_id, ?limit: Integer, ?after: String, ?request_options: request_options?) -> Models::WebhookDeliveryList
+      def iterate: (String webhook_id, ?limit: Integer, ?after: String, ?request_options: request_options?) -> Enumerator::Lazy[Models::WebhookDelivery, void]
+                 | (String webhook_id, ?limit: Integer, ?after: String, ?request_options: request_options?) { (Models::WebhookDelivery) -> void } -> nil
+      def replay: (String webhook_id, String delivery_id, ?request_options: request_options?) -> Models::WebhookDelivery
+    end
+  end
+end

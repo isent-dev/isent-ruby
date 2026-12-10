@@ -1,0 +1,186 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Re-run build & publish for the checked-out vX.Y.Z tag (must be on main).
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release-ruby
+  cancel-in-progress: false
+
+jobs:
+  check-ref:
+    name: Check release ref
+    if: ${{ github.repository == 'isent-dev/isent-ruby' && (github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.check.outputs.mode }}
+      version: ${{ steps.check.outputs.version }}
+      release_sha: ${{ steps.check.outputs.release_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Authorize exact ref and target commit
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ] || [ "$INPUT_PUBLISH" != "true" ]; then
+            if [ "$REF" != "refs/heads/main" ]; then
+              echo "::error title=Release refused::Release PR automation must run on exact refs/heads/main (got $REF)."
+              exit 1
+            fi
+            printf 'mode=release-please\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags origin "$SHA"
+          git show "$SHA:.release-please-manifest.json" > "$RUNNER_TEMP/tag-manifest.json"
+          node scripts/release/guard.mjs release-tag ruby "$REF" "$SHA" --manifest "$RUNNER_TEMP/tag-manifest.json"
+          version="${REF#refs/tags/v}"
+          node scripts/release/guard.mjs version rubygems "$version"
+          printf 'mode=publish\nversion=%s\nrelease_sha=%s\n' "$version" "$SHA" >> "$GITHUB_OUTPUT"
+
+  release-please:
+    name: Release Please
+    needs: check-ref
+    if: needs.check-ref.outputs.mode == 'release-please' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      version: ${{ steps.rp.outputs.version }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+      sha: ${{ steps.rp.outputs.sha }}
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: rp
+        with:
+          target-branch: main
+          token: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build:
+    name: Build Ruby gem
+    needs: [check-ref, release-please]
+    if: ${{ always() && !cancelled() && github.event.repository.visibility == 'public' && ((needs.release-please.result == 'success' && needs.release-please.outputs.release_created == 'true') || (needs.check-ref.result == 'success' && needs.check-ref.outputs.mode == 'publish')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha || needs.check-ref.outputs.release_sha }}
+          persist-credentials: false
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          ruby-version: "3.4.13"
+          rubygems: "3.6.9"
+      - name: Build the gem reproducibly
+        run: |
+          test "$(gem --version)" = "3.6.9"
+          version=$(jq -r '.["."]' "$GITHUB_WORKSPACE/.release-please-manifest.json")
+          node "$GITHUB_WORKSPACE/scripts/release/guard.mjs" version rubygems "$version"
+          mkdir -p "$RUNNER_TEMP/gem"
+          umask 022
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct HEAD)
+          export TZ=UTC SOURCE_DATE_EPOCH
+          gem build isent.gemspec --output "$RUNNER_TEMP/gem/isent-$version.gem"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ruby-release-gem
+          path: ${{ runner.temp }}/gem/*.gem
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: Ruby -> RubyGems
+    needs: [check-ref, release-please, build]
+    if: ${{ always() && !cancelled() && github.event.repository.visibility == 'public' && needs.build.result == 'success' && ((needs.release-please.result == 'success' && needs.release-please.outputs.release_created == 'true') || (needs.check-ref.result == 'success' && needs.check-ref.outputs.mode == 'publish')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: release
+      url: https://rubygems.org/gems/isent
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha || needs.check-ref.outputs.release_sha }}
+          sparse-checkout: |
+            scripts/release
+            .release-please-manifest.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          ruby-version: "3.4"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ruby-release-gem
+          path: ${{ runner.temp }}/gem
+      - name: Locate built gem
+        id: gem
+        run: |
+          version=$(jq -r '.["."]' "$GITHUB_WORKSPACE/.release-please-manifest.json")
+          node "$GITHUB_WORKSPACE/scripts/release/guard.mjs" version rubygems "$version"
+          file="$RUNNER_TEMP/gem/isent-$version.gem"
+          test -f "$file"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Already on RubyGems?
+        id: registry
+        env:
+          GEM_VERSION: ${{ steps.gem.outputs.version }}
+          GEM_FILE: ${{ steps.gem.outputs.file }}
+          RUBYGEMS_OWNER: ${{ vars.RUBYGEMS_OWNER }}
+        run: |
+          if [ -z "${RUBYGEMS_OWNER:-}" ]; then
+            echo "::error::RUBYGEMS_OWNER repository variable is required to verify RubyGems ownership."
+            exit 1
+          fi
+          node "$GITHUB_WORKSPACE/scripts/release/registry.mjs" rubygems --version "$GEM_VERSION" --gem "$GEM_FILE" --owner "$RUBYGEMS_OWNER"
+      - name: Sign the gem (Sigstore)
+        if: steps.registry.outputs.published != 'true'
+        env:
+          GEM_FILE: ${{ steps.gem.outputs.file }}
+          BUNDLE_GEMFILE: ${{ github.workspace }}/scripts/release/sigstore/Gemfile
+          BUNDLE_FROZEN: "true"
+          BUNDLE_PATH: ${{ runner.temp }}/sigstore
+        run: |
+          bundle install --quiet
+          bundle exec sigstore-cli sign "$GEM_FILE" --bundle "$GEM_FILE.sigstore.json"
+      - if: steps.registry.outputs.published != 'true'
+        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          owner: ${{ vars.RUBYGEMS_OWNER }}
+      - name: Push the gem
+        if: steps.registry.outputs.published != 'true'
+        env:
+          GEM_FILE: ${{ steps.gem.outputs.file }}
+        run: gem push "$GEM_FILE" --attestation "$GEM_FILE.sigstore.json"

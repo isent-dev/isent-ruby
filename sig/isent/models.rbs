@@ -1,0 +1,451 @@
+# The API's objects. Fields are read as methods or with [] (see Isent::Model).
+module Isent
+  module Models
+    class ApiKey < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def name: () -> String?
+      def token_prefix: () -> String?
+      def permission: () -> String?
+      def domain_id: () -> String?
+      def last_used_at: () -> String?
+      def created_at: () -> String?
+      def expires_at: () -> String?
+      def parent_key_id: () -> String?
+    end
+
+    class AutomationRun < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def automation_id: () -> String?
+      def status: () -> String?
+    end
+
+    class BatchEmail < Isent::Model
+      def id: () -> String?
+    end
+
+    class Broadcast < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def name: () -> String?
+      def segment_id: () -> String?
+      def topic_id: () -> String?
+      def template_id: () -> String?
+      def from: () -> String?
+      def reply_to: () -> String?
+      def subject: () -> String?
+      def preview_text: () -> String?
+      def html: () -> String?
+      def text: () -> String?
+      def status: () -> String?
+      def recipient_count: () -> (String | Integer)?
+      def scheduled_at: () -> String?
+      def sent_at: () -> String?
+      def created_at: () -> String?
+    end
+
+    class Contact < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def email: () -> String?
+      def first_name: () -> String?
+      def last_name: () -> String?
+      def unsubscribed: () -> bool?
+      def unsubscribed?: () -> bool
+      def properties: () -> Hash[String, untyped]?
+      def created_at: () -> String?
+      def updated_at: () -> String?
+    end
+
+    class ContactTopic < Isent::Model
+      def id: () -> String?
+      def name: () -> String?
+      def subscribed: () -> bool?
+      def subscribed?: () -> bool
+    end
+
+    class DeletedObject < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def deleted: () -> bool?
+      def deleted?: () -> bool
+    end
+
+    class DeletedSuppression < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def email: () -> String?
+      def deleted: () -> bool?
+      def deleted?: () -> bool
+    end
+
+    class DnsRecord < Isent::Model
+      def record: () -> String?
+      def type: () -> String?
+      def name: () -> String?
+      def value: () -> String?
+      def priority: () -> (String | Integer)?
+      def ttl: () -> String?
+      def status: () -> String?
+      def required: () -> bool?
+      def required?: () -> bool
+    end
+
+    class Domain < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def name: () -> String?
+      def status: () -> String?
+      def region: () -> String?
+      def sending: () -> bool?
+      def sending?: () -> bool
+      def receiving: () -> bool?
+      def receiving?: () -> bool
+      def dns_provider: () -> String?
+      def open_tracking: () -> bool?
+      def open_tracking?: () -> bool
+      def click_tracking: () -> bool?
+      def click_tracking?: () -> bool
+      def tls: () -> String?
+      def tracking_subdomain: () -> String?
+      def return_path: () -> String?
+      def ip_pool: () -> String?
+      def dedicated_ip_id: () -> String?
+      def created_at: () -> String?
+      def last_checked_at: () -> String?
+      def verified_at: () -> String?
+      def records: () -> Array[DnsRecord]?
+    end
+
+    class Email < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def from: () -> String?
+      def to: () -> Array[String]?
+      def cc: () -> Array[String]?
+      def bcc: () -> Array[String]?
+      def reply_to: () -> Array[String]?
+      def subject: () -> String?
+      def tags: () -> Array[EmailTag]?
+      def attachments: () -> Array[EmailAttachment]?
+      def status: () -> String?
+      def last_event: () -> String?
+      def broadcast_id: () -> String?
+      def template_id: () -> String?
+      def created_at: () -> String?
+      def scheduled_at: () -> String?
+      def sent_at: () -> String?
+      def error: () -> String?
+    end
+
+    class EmailAttachment < Isent::Model
+      def filename: () -> String?
+      def content_type: () -> String?
+      def size: () -> (String | Integer)?
+    end
+
+    class EmailEvent < Isent::Model
+      def type: () -> String?
+      def occurred_at: () -> String?
+      def data: () -> Hash[String, untyped]?
+    end
+
+    class EmailEventData < Isent::Model
+      def email_id: () -> String?
+      def from: () -> String?
+      def to: () -> Array[String]?
+      def subject: () -> String?
+      def tags: () -> Array[EmailTag]?
+      def broadcast_id: () -> String?
+      def created_at: () -> String?
+      def scheduled_at: () -> String?
+      def recipients: () -> Array[String]?
+      def reason: () -> String?
+      def event: () -> EmailEventReport?
+    end
+
+    class EmailEventReport < Isent::Model
+      def smtp_response: () -> String?
+      def recipients: () -> Array[String]?
+      def delay_type: () -> String?
+      def expires_at: () -> String?
+      def bounce_type: () -> String?
+      def bounce_sub_type: () -> String?
+      def diagnostic: () -> String?
+      def feedback_type: () -> String?
+      def user_agent: () -> String?
+      def ip_address: () -> String?
+      def link: () -> String?
+      def reason: () -> String?
+    end
+
+    class EmailReceivedEventData < Isent::Model
+      def email_id: () -> String?
+      def inbox_id: () -> String?
+      def thread_id: () -> String?
+      def from: () -> String?
+      def to: () -> Array[String]?
+      def cc: () -> Array[String]?
+      def subject: () -> String?
+      def message_id: () -> String?
+      def attachments: () -> Array[ReceivedAttachment]?
+      def created_at: () -> String?
+    end
+
+    class EmailTag < Isent::Model
+      def name: () -> String?
+      def value: () -> String?
+    end
+
+    class EventAccepted < Isent::Model
+      def object: () -> String?
+      def event: () -> String?
+      def contact_id: () -> String?
+      def runs: () -> Array[AutomationRun]?
+    end
+
+    class ReceivedAttachment < Isent::Model
+      def filename: () -> String?
+      def content_type: () -> String?
+      def size: () -> (String | Integer)?
+    end
+
+    class Segment < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def name: () -> String?
+      def filter: () -> Hash[String, untyped]?
+      def contacts_count: () -> (String | Integer)?
+      def created_at: () -> String?
+    end
+
+    class SegmentContactRemoved < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def contacts_count: () -> (String | Integer)?
+    end
+
+    class SegmentContactsAdded < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def added: () -> (String | Integer)?
+      def contacts_count: () -> (String | Integer)?
+    end
+
+    class SendEmailResponse < Isent::Model
+      def id: () -> String?
+    end
+
+    class Suppression < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def email: () -> String?
+      def reason: () -> String?
+      def source_email_id: () -> String?
+      def detail: () -> String?
+      def created_at: () -> String?
+    end
+
+    class Template < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def name: () -> String?
+      def alias: () -> String?
+      def subject: () -> String?
+      def preview_text: () -> String?
+      def editor: () -> String?
+      def from: () -> String?
+      def reply_to: () -> String?
+      def html: () -> String?
+      def text: () -> String?
+      def variables: () -> Array[TemplateVariable]?
+      def status: () -> String?
+      def published_version: () -> (String | Integer)?
+      def created_at: () -> String?
+      def updated_at: () -> String?
+    end
+
+    class TemplateVariable < Isent::Model
+      def key: () -> String?
+      def type: () -> String?
+      def fallback: () -> String?
+      def required: () -> bool?
+      def required?: () -> bool
+    end
+
+    class Topic < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def name: () -> String?
+      def description: () -> String?
+      def default_subscription: () -> String?
+      def visibility: () -> String?
+      def created_at: () -> String?
+    end
+
+    class Webhook < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def url: () -> String?
+      def description: () -> String?
+      def events: () -> Array[String]?
+      def status: () -> String?
+      def failing_since: () -> String?
+      def created_at: () -> String?
+    end
+
+    class WebhookDelivery < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def webhook_id: () -> String?
+      def event_id: () -> String?
+      def event_type: () -> String?
+      def status: () -> String?
+      def attempt: () -> (String | Integer)?
+      def response_status: () -> (String | Integer)?
+      def response_body: () -> String?
+      def duration_ms: () -> (String | Integer)?
+      def next_attempt_at: () -> String?
+      def last_attempt_at: () -> String?
+      def created_at: () -> String?
+      def payload: () -> Hash[String, untyped]?
+    end
+
+    class WebhookEvent < Isent::Model
+      TYPES: Hash[String, singleton(WebhookEvent)]
+      def self.parse: (Hash[String, untyped] payload) -> WebhookEvent
+      def self.event_type: (String type) -> void
+      def type: () -> String?
+      def created_at: () -> String?
+      def data: () -> Hash[String, untyped]?
+    end
+
+    class ApiKeyCreated < ApiKey
+      def token: () -> String?
+    end
+
+    class ContactCreatedEvent < WebhookEvent
+      def data: () -> Contact?
+    end
+
+    class ContactDeletedEvent < WebhookEvent
+      def data: () -> Contact?
+    end
+
+    class ContactUpdatedEvent < WebhookEvent
+      def data: () -> Contact?
+    end
+
+    class DomainCreatedEvent < WebhookEvent
+      def data: () -> Domain?
+    end
+
+    class DomainDeletedEvent < WebhookEvent
+      def data: () -> Domain?
+    end
+
+    class DomainUpdatedEvent < WebhookEvent
+      def data: () -> Domain?
+    end
+
+    class EmailBouncedEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailClickedEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailComplainedEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailDeliveredEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailDeliveryDelayedEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailDetail < Email
+      def html: () -> String?
+      def text: () -> String?
+      def events: () -> Array[EmailEvent]?
+    end
+
+    class EmailFailedEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailOpenedEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailReceivedEvent < WebhookEvent
+      def data: () -> EmailReceivedEventData?
+    end
+
+    class EmailScheduledEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailSentEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class EmailSuppressedEvent < WebhookEvent
+      def data: () -> EmailEventData?
+    end
+
+    class SendBatchResponse < Isent::Model
+      include Enumerable[BatchEmail]
+
+      def data: () -> Array[BatchEmail]
+      def each: () { (BatchEmail) -> void } -> self
+              | () -> Enumerator[BatchEmail, self]
+    end
+
+    class WebhookWithSecret < Webhook
+      def signing_secret: () -> String?
+    end
+
+    class ApiKeyList < Isent::List[ApiKey]
+    end
+
+    class BroadcastList < Isent::List[Broadcast]
+    end
+
+    class ContactList < Isent::List[Contact]
+    end
+
+    class ContactTopicList < Isent::List[ContactTopic]
+    end
+
+    class DomainList < Isent::List[Domain]
+    end
+
+    class EmailList < Isent::List[Email]
+    end
+
+    class SegmentList < Isent::List[Segment]
+    end
+
+    class SuppressionList < Isent::List[Suppression]
+    end
+
+    class TemplateList < Isent::List[Template]
+    end
+
+    class TopicList < Isent::List[Topic]
+    end
+
+    class WebhookDeliveryList < Isent::List[WebhookDelivery]
+    end
+
+    class WebhookList < Isent::List[Webhook]
+    end
+
+  end
+end

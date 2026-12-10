@@ -1,0 +1,78 @@
+plugins:
+  - rubocop-performance
+  - rubocop-minitest
+  - rubocop-rake
+
+AllCops:
+  TargetRubyVersion: 3.2
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - vendor/**/*
+    - tmp/**/*
+    - coverage/**/*
+
+Layout/LineLength:
+  Max: 120
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+# Documented per class in the README and on each public method.
+Style/Documentation:
+  Exclude:
+    - test/**/*
+
+Metrics/MethodLength:
+  Max: 25
+  Exclude:
+    - test/**/*
+
+Metrics/AbcSize:
+  Max: 30
+  Exclude:
+    - test/**/*
+
+Metrics/BlockLength:
+  Exclude:
+    - test/**/*
+    - isent.gemspec
+
+Metrics/ParameterLists:
+  CountKeywordArgs: false
+  Exclude:
+    - test/**/*
+
+Minitest/MultipleAssertions:
+  Max: 16
+
+Metrics/ClassLength:
+  Max: 150
+  Exclude:
+    - test/**/*
+
+Metrics/ModuleLength:
+  Max: 150
+  Exclude:
+    - test/**/*
+
+Metrics/CyclomaticComplexity:
+  Max: 10
+  Exclude:
+    - test/**/*
+
+Metrics/PerceivedComplexity:
+  Exclude:
+    - test/**/*
+
+Naming/VariableNumber:
+  Exclude:
+    - test/**/*
+
+# The resources' `send` is the API operation, not Object#send: `broadcasts.send("bc_1")` takes an id.
+Performance/StringIdentifierArgument:
+  Exclude:
+    - test/**/*
