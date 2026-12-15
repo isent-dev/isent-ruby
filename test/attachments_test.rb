@@ -39,6 +39,28 @@ class AttachmentsTest < IsentTest::Case
     end
   end
 
+  def test_optional_content_id_survives_every_source_and_is_omitted_for_regular_files
+    stub_request(:get, "https://files.example/logo.png").to_return(status: 200, body: "png")
+    Tempfile.create(["logo", ".png"]) do |file|
+      file.write("png")
+      file.flush
+      logo = Isent::Attachment.from_bytes("png", filename: "logo.png", content_type: "image/png",
+                                                 content_id: "logo@example.com")
+      files = sent_attachments([
+                                 logo, { path: file.path, content_id: "path" },
+                                 { io: StringIO.new("png"), filename: "io.png", content_id: "io" },
+                                 { url: "https://files.example/logo.png", content_id: "url" },
+                                 { filename: "encoded.png", content: "cG5n", content_id: "encoded" },
+                                 { filename: "regular.png", bytes: "png", content_id: nil }
+                               ])
+
+      assert_equal "logo@example.com", logo.content_id
+      assert_equal "image/png", files.first["content_type"]
+      assert_equal(%w[logo@example.com path io url encoded], files.filter_map { |item| item["content_id"] })
+      refute files.last.key?("content_id")
+    end
+  end
+
   def test_base64_content_and_bytes_in_hashes
     assert_equal [
       { "filename" => "a.txt", "content" => "aGVsbG8=", "content_type" => "text/plain" },

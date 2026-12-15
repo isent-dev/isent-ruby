@@ -6,6 +6,7 @@ module Isent
     class EmailAttachment < Model
       attribute :filename
       attribute :content_type, wire: "contentType"
+      attribute :content_id
       attribute :size
     end
 

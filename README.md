@@ -262,16 +262,22 @@ client.emails.send(
   to: "amira@example.com",
   subject: "Your invoice",
   text: "Attached.",
+  html: '<img src="cid:logo" alt="Acme"><p>Your invoice is attached.</p>',
   attachments: [
     { path: "invoices/2026-12.pdf" },                                   # read from disk
     { url: "https://files.acme.com/terms.pdf" },                        # downloaded when sent
     { io: params[:file] },                                              # an IO, Tempfile or uploaded file
     { bytes: csv, filename: "report.csv", content_type: "text/csv" },   # raw bytes
     { content: "aGVsbG8=", filename: "hello.txt" },                     # already base64
-    Isent::Attachment.from_path("logo.png", content_type: "image/png")
+    Isent::Attachment.from_path("logo.png", content_type: "image/png", content_id: "logo")
   ]
 )
 ```
+
+Set `content_id:` on any attachment hash or helper to embed a file inline. Use a unique ID per message, 1–78
+characters with an optional `@domain` suffix. Pass the bare ID without angle brackets or `cid:`. Use the `cid:`
+prefix in the HTML reference. Sent attachment metadata includes `content_id` when supplied.
+Batch sends do not accept attachments.
 
 The filename defaults to the file's name, the uploaded file's `original_filename` or the URL's last segment; the
 content type to the uploaded file's or the download's. URLs are fetched within the call's timeout, following up to 10
@@ -346,8 +352,11 @@ Settings take every client option (`api_key`, `base_url`, `timeout`, `max_retrie
 the `ISENT_API_KEY` environment variable is used. `return_response: true` makes `deliver!` return the
 `SendEmailResponse`. If `isent` is loaded before Rails, add `require "isent/railtie"`.
 
-What is sent: from, to, cc, bcc, reply-to, subject, the HTML and text parts, attachments (inline ones as regular
-attachments) and your custom headers. Three headers steer the send and are not sent with the email:
+The adapter sends from, to, cc, bcc, reply-to, subject, HTML and text parts, attachments and custom headers.
+Use `attachments.inline["logo.png"]` in the mailer and `attachments["logo.png"].url` in the HTML template.
+The adapter sends the matching content ID only for inline files.
+
+Three headers control delivery and stay out of the message.
 
 ```ruby
 class WelcomeMailer < ApplicationMailer

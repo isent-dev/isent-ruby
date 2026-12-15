@@ -8,8 +8,8 @@ module Isent
   # `client`. Without `api_key` the client reads ISENT_API_KEY. `return_response: true` makes `deliver!` return the
   # {Isent::Models::SendEmailResponse}.
   #
-  # Sent: from, to, cc, bcc, reply_to, subject, the HTML and text bodies, attachments (inline ones as regular
-  # attachments) and custom headers. Three headers steer the send and are not sent with the email:
+  # Sends from, to, cc, bcc, reply_to, subject, the HTML and text bodies, regular and inline attachments
+  # and custom headers. Three headers steer the send and are not sent with the email:
   #
   # * `X-Isent-Tags`: tags as `name=value` pairs separated by commas (`category=welcome, plan=pro`);
   # * `X-Isent-Scheduled-At`: when to send (ISO 8601, or text such as "in 1 hour");
@@ -93,7 +93,10 @@ module Isent
     end
 
     def self.attachment(part)
-      Attachment.from_bytes(part.decoded, filename: part.filename, content_type: part.mime_type).to_h
+      # Mail::Part#cid generates an id on demand. Only inline files should get one.
+      content_id = part.cid if part.inline?
+      Attachment.from_bytes(part.decoded, filename: part.filename, content_type: part.mime_type,
+                                          content_id: content_id).to_h
     end
 
     def self.custom_headers(message)
