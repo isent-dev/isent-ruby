@@ -6,7 +6,6 @@
 ### Bug Fixes
 
 * **events:** Expose partial automation acceptance ([ae4ef03](https://github.com/isent-dev/isent-ruby/commit/ae4ef031c07dbe4c05560a276e6fb294683ac20e))
-* **events:** Expose partial automation acceptance ([0713068](https://github.com/isent-dev/isent-ruby/commit/0713068a57dd4cca2b4a02f9b463a5d29653ed6b))
 
 ## [1.0.0](https://github.com/isent-dev/isent-ruby/compare/v0.1.0...v1.0.0) (2026-12-10)
 
