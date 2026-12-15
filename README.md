@@ -56,7 +56,8 @@ everything else is a keyword argument named as in the API:
 
 | Resource | Methods |
 |---|---|
-| `client.emails` | `send`, `batch`, `list`, `iterate`, `get`, `update`, `cancel` |
+| `client.emails` | `send`, `simulate`, `batch`, `list`, `iterate`, `get`, `update`, `cancel` |
+| `client.received_emails` | `list`, `iterate`, `get`, `attachments.download` |
 | `client.domains` | `list`, `create`, `get`, `update`, `delete`, `verify` |
 | `client.api_keys` | `list`, `create`, `delete` |
 | `client.contacts` | `list`, `iterate`, `create`, `get`, `update`, `delete`; `contacts.topics.list`, `contacts.topics.update` |
@@ -98,9 +99,41 @@ name that shadows nothing, `send_email`, `send_event` and `send_broadcast` are t
 `broadcasts.send("bc_123")` to `broadcasts.send(:bc_123)`; that still sends the broadcast, since a Symbol that is not a
 method name is taken as the id.
 
+## Sandbox previews
+
+Use a test-mode key without a domain restriction to preview a message and an unsigned sample webhook event.
+Provide `text`, `html` or both. The sandbox stores no message and sends no email or webhook.
+
+```ruby
+sample = client.emails.simulate(
+  from: "hello@example.com", to: "reader@example.com",
+  subject: "Welcome", text: "Thanks for joining!", event: "email.delivered"
+)
+sample.preview.text
+sample.event.data
+```
+
+## Received email
+
+Filter messages by `recipient`, `domain_id` or `query`. Fetch a message by id for its text, HTML, headers and attachment
+metadata. Downloads return a binary String with the HTTP headers on `last_response`.
+
+```ruby
+inbox = client.received_emails
+inbox.list(recipient: "replies@example.com", limit: 10).each do |summary|
+  email = inbox.get(summary.id)
+  email.attachments.select(&:available?).each do |file|
+    bytes = inbox.attachments.download(email.id, file.id)
+    puts bytes.bytesize
+  end
+end
+```
+
+Treat message bodies, file names and attachments as untrusted input.
+
 ## Results
 
-Methods return objects with a method per field and hash access, and support pattern matching:
+JSON methods return objects with a method per field and hash access, and support pattern matching:
 
 ```ruby
 domain = client.domains.get("dom_123")
@@ -219,7 +252,7 @@ client.suppressions.iterate(reason: "bounce").first(500)
 client.webhooks.deliveries.iterate("wh_123").select { |d| d.status == "failed" }.first(10)
 ```
 
-`iterate` exists for the paginated lists: emails, contacts, broadcasts, suppressions and webhook deliveries.
+Use `iterate` for sent and received emails, contacts, broadcasts, suppressions and webhook deliveries.
 
 ## Attachments
 

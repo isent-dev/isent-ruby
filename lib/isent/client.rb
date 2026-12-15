@@ -16,8 +16,8 @@ module Isent
     # Retries after the first attempt, for GETs and idempotent sends only.
     DEFAULT_MAX_RETRIES = 2
 
-    attr_reader :emails, :domains, :api_keys, :contacts, :segments, :topics, :broadcasts, :templates, :events,
-                :webhooks, :suppressions
+    attr_reader :emails, :received_emails, :domains, :api_keys, :contacts, :segments, :topics, :broadcasts,
+                :templates, :events, :webhooks, :suppressions
 
     # api_key:     an `is_live_` or `is_test_` key; default ENV["ISENT_API_KEY"].
     # base_url:    default ENV["ISENT_BASE_URL"], else https://api.isent.dev/v1.
@@ -76,6 +76,7 @@ module Isent
 
     def build_resources
       @emails = Resources::Emails.new(requester)
+      @received_emails = Resources::ReceivedEmails.new(requester)
       @domains = Resources::Domains.new(requester)
       @api_keys = Resources::ApiKeys.new(requester)
       @contacts = Resources::Contacts.new(requester)

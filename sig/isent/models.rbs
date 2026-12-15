@@ -213,6 +213,66 @@ module Isent
       def size: () -> (String | Integer)?
     end
 
+    class ReceivedEmail < Isent::Model
+      def object: () -> String?
+      def id: () -> String?
+      def direction: () -> String?
+      def domain_id: () -> String?
+      def from: () -> String?
+      def to: () -> Array[String]?
+      def subject: () -> String?
+      def envelope_recipient: () -> String?
+      def received_at: () -> String?
+    end
+
+    class ReceivedEmailDetail < ReceivedEmail
+      def cc: () -> Array[String]?
+      def reply_to: () -> Array[String]?
+      def text: () -> String?
+      def html: () -> String?
+      def headers: () -> Hash[String, String]?
+      def message_id: () -> String?
+      def in_reply_to: () -> String?
+      def error: () -> String?
+      def attachments: () -> Array[ReceivedEmailAttachment]?
+    end
+
+    class ReceivedEmailAttachment < Isent::Model
+      def id: () -> String?
+      def filename: () -> String?
+      def content_type: () -> String?
+      def size: () -> Integer?
+      def content_id: () -> String?
+      def disposition: () -> String?
+      def available: () -> bool?
+      def available?: () -> bool
+    end
+
+    class AttachmentDownload < String
+      attr_reader last_response: Response
+
+      def initialize: (String content, Response last_response) -> void
+      def inspect: () -> String
+    end
+
+    class SandboxEmailPreview < Isent::Model
+      def subject: () -> String?
+      def html: () -> String?
+      def text: () -> String?
+    end
+
+    class SandboxEmailEvent < Isent::Model
+      def type: () -> String?
+      def created_at: () -> String?
+      def data: () -> Hash[String, untyped]?
+    end
+
+    class SandboxEmail < Isent::Model
+      def id: () -> String?
+      def preview: () -> SandboxEmailPreview?
+      def event: () -> SandboxEmailEvent?
+    end
+
     class Segment < Isent::Model
       def object: () -> String?
       def id: () -> String?
@@ -429,6 +489,9 @@ module Isent
     end
 
     class EmailList < Isent::List[Email]
+    end
+
+    class ReceivedEmailList < Isent::List[ReceivedEmail]
     end
 
     class SegmentList < Isent::List[Segment]
