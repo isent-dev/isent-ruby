@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/isent-dev/isent-ruby/compare/v1.0.1...v1.1.0) (2026-12-15)
+
+
+### Features
+
+* List or retrieve received mail and download attachments with a live full-access key. Simulate delivery, bounce, complaint or inbound events with a test-mode key without a domain restriction. No message is stored or delivered by the simulator. ([#7](https://github.com/isent-dev/isent-ruby/issues/7)) ([8ad3bed](https://github.com/isent-dev/isent-ruby/commit/8ad3bed1be25faa1a36e302ff8042a26e4cadcce))
+
 ## [1.0.1](https://github.com/isent-dev/isent-ruby/compare/v1.0.0...v1.0.1) (2026-12-15)
 
 
