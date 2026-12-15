@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/isent-dev/isent-ruby/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* support inline email attachments ([#9](https://github.com/isent-dev/isent-ruby/issues/9)) ([5820b43](https://github.com/isent-dev/isent-ruby/commit/5820b43c2c04aa9e871c4cf4e6bb16240de22070))
+
 ## [1.1.0](https://github.com/isent-dev/isent-ruby/compare/v1.0.1...v1.1.0) (2026-12-15)
 
 
