@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/isent-dev/isent-ruby/compare/v1.0.0...v1.0.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **events:** Expose partial automation acceptance ([ae4ef03](https://github.com/isent-dev/isent-ruby/commit/ae4ef031c07dbe4c05560a276e6fb294683ac20e))
+
 ## [1.0.0](https://github.com/isent-dev/isent-ruby/compare/v0.1.0...v1.0.0) (2026-12-10)
 
 
