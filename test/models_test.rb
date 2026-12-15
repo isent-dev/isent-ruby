@@ -13,6 +13,18 @@ class ModelsTest < IsentTest::Case
     Isent::Models::Contact.new(CONTACT)
   end
 
+  def test_partial_event_acceptance
+    run = { "object" => "automation_run", "id" => "run_1", "automation_id" => "au_1", "status" => "running" }
+    data = { "object" => "event", "event" => "order.paid", "contact_id" => "con_1", "runs" => [run] }
+
+    assert_nil Isent::Models::EventAccepted.new(data).limit_reached
+
+    event = Isent::Models::EventAccepted.new(data.merge("limit_reached" => true))
+
+    assert_predicate event, :limit_reached?
+    assert_equal "run_1", event.runs.first.id
+  end
+
   def test_method_and_hash_access
     c = contact
 
