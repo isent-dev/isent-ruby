@@ -87,6 +87,7 @@ module Isent
       attribute :event
       attribute :contact_id
       attribute :runs, [AutomationRun]
+      attribute :limit_reached, :boolean
     end
   end
 end

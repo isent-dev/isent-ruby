@@ -203,6 +203,8 @@ module Isent
       def event: () -> String?
       def contact_id: () -> String?
       def runs: () -> Array[AutomationRun]?
+      def limit_reached: () -> bool?
+      def limit_reached?: () -> bool
     end
 
     class ReceivedAttachment < Isent::Model

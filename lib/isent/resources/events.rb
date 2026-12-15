@@ -8,6 +8,8 @@ module Isent
 
       # Records an event about a contact (by `contact_id` or `email`). `payload` is sent with its keys as given.
       # Idempotent, like {Emails#send}. `POST /events`
+      # A partial 202 sets `limit_reached?`. If the allowance blocks all matching runs, the API
+      # returns 429 `monthly_quota_exceeded`.
       #
       # As with {Emails#send}, a call with a method name is forwarded to `__send__`.
       def send(*args, **fields, &)
