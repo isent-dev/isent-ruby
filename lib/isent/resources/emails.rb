@@ -6,6 +6,7 @@ module Isent
     class Emails < Resource
       # The fields of an email (SendEmailRequest).
       SEND_PARAMS = %i[from to cc bcc reply_to subject html text tags headers attachments scheduled_at template].freeze
+      SIMULATE_PARAMS = %i[from to subject event html text variables].freeze
       # The fields of an email in a batch: the API takes no attachments and no scheduling there.
       BATCH_PARAMS = (SEND_PARAMS - %i[attachments scheduled_at]).freeze
       # Sent as JSON arrays, also for one address.
@@ -38,6 +39,14 @@ module Isent
         body = encode_attachments(listed_recipients(fields), Requester.options(request_options))
         request(:post, "/emails", Models::SendEmailResponse, body: body, idempotent: true,
                                                              request_options: request_options)
+      end
+
+      # Preview content and a sample event without delivering mail. `POST /sandbox/emails`
+      def simulate(request_options: nil, **fields)
+        permit(fields, SIMULATE_PARAMS, required: %i[from to subject event])
+        raise ArgumentError, "provide html or text" unless fields[:html] || fields[:text]
+
+        request(:post, "/sandbox/emails", Models::SandboxEmail, body: fields, request_options: request_options)
       end
 
       # Sends 1 to 100 emails in one request, validated together; each email is a Hash with the fields of {#send},

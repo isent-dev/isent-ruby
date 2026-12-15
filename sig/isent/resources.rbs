@@ -17,6 +17,7 @@ module Isent
 
     class Emails < Resource
       SEND_PARAMS: Array[Symbol]
+      SIMULATE_PARAMS: Array[Symbol]
       BATCH_PARAMS: Array[Symbol]
       RECIPIENTS: Array[Symbol]
       LIST_PARAMS: Array[Symbol]
@@ -39,6 +40,10 @@ module Isent
                         ?template: { id: String, ?variables: Hash[String | Symbol, untyped] },
                         ?request_options: request_options?
                       ) -> Models::SendEmailResponse
+      def simulate: (from: String, to: String | Array[String], subject: String,
+                     event: "email.delivered" | "email.bounced" | "email.complained" | "email.received",
+                     ?html: String, ?text: String, ?variables: Hash[String, String],
+                     ?request_options: request_options?) -> Models::SandboxEmail
       def batch: (Array[email] emails, ?request_options: request_options?) -> Models::SendBatchResponse
       def list: (?limit: Integer, ?after: String, ?request_options: request_options?) -> Models::EmailList
       def iterate: (?limit: Integer, ?after: String, ?request_options: request_options?) -> Enumerator::Lazy[Models::Email, void]
@@ -46,6 +51,24 @@ module Isent
       def get: (String id, ?request_options: request_options?) -> Models::EmailDetail
       def update: (String id, scheduled_at: String | Time | Date, ?request_options: request_options?) -> Models::Email
       def cancel: (String id, ?request_options: request_options?) -> Models::Email
+    end
+
+    class ReceivedEmails < Resource
+      LIST_PARAMS: Array[Symbol]
+
+      attr_reader attachments: ReceivedEmailAttachments
+
+      def list: (?limit: Integer, ?after: String, ?recipient: String, ?query: String, ?domain_id: String,
+                 ?request_options: request_options?) -> Models::ReceivedEmailList
+      def iterate: (?limit: Integer, ?after: String, ?recipient: String, ?query: String, ?domain_id: String,
+                    ?request_options: request_options?) -> Enumerator::Lazy[Models::ReceivedEmail, void]
+                 | (?limit: Integer, ?after: String, ?recipient: String, ?query: String, ?domain_id: String,
+                    ?request_options: request_options?) { (Models::ReceivedEmail) -> void } -> nil
+      def get: (String id, ?request_options: request_options?) -> Models::ReceivedEmailDetail
+    end
+
+    class ReceivedEmailAttachments < Resource
+      def download: (String id, String attachment_id, ?request_options: request_options?) -> Models::AttachmentDownload
     end
 
     class Domains < Resource

@@ -4,7 +4,7 @@ require "json"
 require "date"
 
 module Isent
-  # Builds, sends and retries API requests; turns answers into parsed JSON or an {Isent::Error}.
+  # Sends and retries API requests, returning JSON or binary data on success and raising {Isent::Error} on failure.
   # @api private
   class Requester
     # Per-call options, the `request_options:` keyword of every method.
@@ -47,20 +47,22 @@ module Isent
       options[:timeout] || timeout
     end
 
-    # Sends the request (with retries) and returns `[parsed_json, Isent::Response]`, or raises an {Isent::Error}.
+    # Sends the request (with retries) and returns `[data, Isent::Response]`, or raises an {Isent::Error}.
     #
     # `idempotent: true` marks the operations that take an Idempotency-Key (emails.send, emails.batch, events.send):
     # the caller's key is used when it is not blank, a UUID v7 otherwise. Only GETs and requests with a key are retried.
-    def request(method, path, query: nil, body: nil, idempotent: false, options: {})
+    def request(method, path, query: nil, body: nil, idempotent: false, binary: false, options: {})
       # Only emails.send, emails.batch and events.send carry a key, also when the call's headers name one.
       extra = Util.lowercase_keys(options[:headers]).except("idempotency-key")
       key = idempotency_key(idempotent, options)
       headers = build_headers(extra, key, body)
+      headers["accept"] = "application/octet-stream" if binary
       url = build_url(path, query)
       payload = body.nil? ? nil : JSON.generate(prepare(body))
       retryable = method == :get || !key.nil?
       call = { method: method, url: url, headers: headers, body: payload, timeout: timeout_for(options) }
-      run(call, retryable, options.fetch(:max_retries, max_retries))
+      raw = run(call, retryable, options.fetch(:max_retries, max_retries))
+      parse(raw, binary)
     end
 
     private
@@ -109,7 +111,7 @@ module Isent
           pause(Util.backoff(attempt))
           next
         end
-        return parse(raw) if (200..299).cover?(raw.status)
+        return raw if (200..299).cover?(raw.status)
 
         pause(retry_wait(raw, can_retry, attempt))
       end
@@ -131,8 +133,9 @@ module Isent
       sleep(seconds) if seconds.positive?
     end
 
-    def parse(raw)
+    def parse(raw, binary)
       response = Response.new(raw.status, raw.headers)
+      return [raw.body, response] if binary
       return [nil, response] if raw.body.strip.empty?
 
       [JSON.parse(raw.body), response]

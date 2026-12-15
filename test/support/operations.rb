@@ -6,11 +6,17 @@ module IsentTest
   # Shared by the spec coverage test and the contract runner.
   OPERATIONS = {
     "emails.send" => ->(c, _p, _q, b, o) { c.emails.send(**b, request_options: o) },
+    "emails.simulate" => ->(c, _p, _q, b, o) { c.emails.simulate(**b, request_options: o) },
     "emails.batch" => ->(c, _p, _q, b, o) { c.emails.batch(b, request_options: o) },
     "emails.list" => ->(c, _p, q, _b, o) { c.emails.list(**q, request_options: o) },
     "emails.get" => ->(c, p, _q, _b, o) { c.emails.get(p["id"], request_options: o) },
     "emails.update" => ->(c, p, _q, b, o) { c.emails.update(p["id"], **b, request_options: o) },
     "emails.cancel" => ->(c, p, _q, _b, o) { c.emails.cancel(p["id"], request_options: o) },
+    "receivedEmails.list" => ->(c, _p, q, _b, o) { c.received_emails.list(**q, request_options: o) },
+    "receivedEmails.get" => ->(c, p, _q, _b, o) { c.received_emails.get(p["id"], request_options: o) },
+    "receivedEmails.attachments.download" => lambda { |c, p, _q, _b, o|
+      c.received_emails.attachments.download(p["id"], p["attachment_id"], request_options: o)
+    },
     "domains.list" => ->(c, _p, _q, _b, o) { c.domains.list(request_options: o) },
     "domains.create" => ->(c, _p, _q, b, o) { c.domains.create(**b, request_options: o) },
     "domains.get" => ->(c, p, _q, _b, o) { c.domains.get(p["id"], request_options: o) },
@@ -74,6 +80,7 @@ module IsentTest
   # The auto-paginating call of each paginated operation (x-isent-pagination).
   PAGINATED = {
     "emails.list" => ->(c, _p, q, o) { c.emails.iterate(**q, request_options: o) },
+    "receivedEmails.list" => ->(c, _p, q, o) { c.received_emails.iterate(**q, request_options: o) },
     "contacts.list" => ->(c, _p, q, o) { c.contacts.iterate(**q, request_options: o) },
     "broadcasts.list" => ->(c, _p, q, o) { c.broadcasts.iterate(**q, request_options: o) },
     "suppressions.list" => ->(c, _p, q, o) { c.suppressions.iterate(**q, request_options: o) },

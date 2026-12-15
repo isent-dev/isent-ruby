@@ -142,7 +142,7 @@ module Isent
     def initialize: (api_key: String, base_url: String, timeout: Numeric, max_retries: Integer, headers: Hash[untyped, untyped]?, transport: _Transport) -> void
     def inspect: () -> String
     def timeout_for: (Hash[Symbol, untyped] options) -> Numeric
-    def request: (Symbol method, String path, ?query: Hash[Symbol, untyped]?, ?body: json, ?idempotent: bool, ?options: Hash[Symbol, untyped]) -> [untyped, Response]
+    def request: (Symbol method, String path, ?query: Hash[Symbol, untyped]?, ?body: json, ?idempotent: bool, ?binary: bool, ?options: Hash[Symbol, untyped]) -> [untyped, Response]
   end
 
   class Model
@@ -251,6 +251,7 @@ module Isent
     DEFAULT_MAX_RETRIES: Integer
 
     attr_reader emails: Resources::Emails
+    attr_reader received_emails: Resources::ReceivedEmails
     attr_reader domains: Resources::Domains
     attr_reader api_keys: Resources::ApiKeys
     attr_reader contacts: Resources::Contacts

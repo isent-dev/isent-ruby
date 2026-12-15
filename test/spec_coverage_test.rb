@@ -14,6 +14,7 @@ class SpecCoverageTest < IsentTest::Case
 
   # Schemas that are not a model class of the same name.
   NOT_MODELS = {
+    "AttachmentDownload" => "a binary String with last_response",
     "ApiError" => "Isent::Error (name, message; statusCode is the HTTP status)",
     "SendEmailRequest" => "the keyword arguments of emails.send and the items of emails.batch",
     "WebhookEvent" => "the oneOf of the *Event schemas, parsed by Isent::Models::WebhookEvent.parse"
@@ -56,7 +57,7 @@ class SpecCoverageTest < IsentTest::Case
   end
 
   def test_every_operation_is_implemented_with_every_parameter
-    assert_equal 60, operations.size
+    assert_equal 64, operations.size
     assert_equal operations.map(&:first).sort, IsentTest::OPERATIONS.keys.sort
 
     operations.each do |id, method, template, operation|
@@ -115,6 +116,15 @@ class SpecCoverageTest < IsentTest::Case
     SPEC.dig("components", "schemas").each do |name, schema|
       assert_signed(Isent::Models.const_get(name, false), schema, name) unless NOT_MODELS.key?(name)
     end
+  end
+
+  def test_attachment_download_uses_a_binary_response
+    path = "/received-emails/{id}/attachments/{attachment_id}"
+    schema = SPEC.dig("paths", path, "get", "responses", "200", "content", "application/octet-stream", "schema")
+
+    assert_equal "#/components/schemas/AttachmentDownload", schema.fetch("$ref")
+    assert_equal %w[string binary], resolve(schema).values_at("type", "format")
+    assert_operator Isent::Models::AttachmentDownload, :<, String
   end
 
   def test_paginated_operations_auto_paginate

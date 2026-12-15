@@ -16,6 +16,8 @@ class ResourcesTest < IsentTest::Case
      :post, "/emails", {}, SENT, Isent::Models::SendEmailResponse],
     ["events.send_event", ->(c) { c.events.send_event(event: "a.b") },
      :post, "/events", {}, { event: "a.b" }, Isent::Models::EventAccepted],
+    ["emails.simulate", ->(c) { c.emails.simulate(**EMAIL, event: "email.delivered") },
+     :post, "/sandbox/emails", {}, EMAIL.merge(event: "email.delivered"), Isent::Models::SandboxEmail],
     ["emails.batch", ->(c) { c.emails.batch([EMAIL, EMAIL.merge(to: "zoe@example.com")]) },
      :post, "/emails/batch", {}, [SENT, SENT.merge(to: ["zoe@example.com"])], Isent::Models::SendBatchResponse],
     ["emails.list", ->(c) { c.emails.list(limit: 10, after: "em_1") },
@@ -24,6 +26,12 @@ class ResourcesTest < IsentTest::Case
     ["emails.update", ->(c) { c.emails.update("em_1", scheduled_at: "in 1 hour") },
      :patch, "/emails/em_1", {}, { scheduled_at: "in 1 hour" }, Isent::Models::Email],
     ["emails.cancel", ->(c) { c.emails.cancel("em_1") }, :post, "/emails/em_1/cancel", {}, nil, Isent::Models::Email],
+    ["receivedEmails.list", ->(c) { c.received_emails.list(limit: 3, after: "em_1") },
+     :get, "/received-emails", { "limit" => "3", "after" => "em_1" }, nil, Isent::Models::ReceivedEmailList],
+    ["receivedEmails.get", ->(c) { c.received_emails.get("em_1") },
+     :get, "/received-emails/em_1", {}, nil, Isent::Models::ReceivedEmailDetail],
+    ["receivedEmails.attachments.download", ->(c) { c.received_emails.attachments.download("em_1", "att_1") },
+     :get, "/received-emails/em_1/attachments/att_1", {}, nil, Isent::Models::AttachmentDownload],
     ["domains.list", ->(c) { c.domains.list }, :get, "/domains", {}, nil, Isent::Models::DomainList],
     ["domains.create",
      ->(c) { c.domains.create(name: "mail.acme.com", region: "us-east-1", open_tracking: true, tls: "opportunistic") },
@@ -190,6 +198,26 @@ class ResourcesTest < IsentTest::Case
     client.contacts.get("a/b c@x.io")
 
     assert_requested stub
+  end
+
+  def test_simulate_returns_a_preview_and_sample_event_without_an_idempotency_key
+    preview = { subject: "Hi Alex", text: "Welcome", html: nil }
+    event = { type: "email.received", created_at: "2026-01-01T00:00:00Z", data: { "email_id" => "em_test_1" } }
+    stub_api(:post, "/sandbox/emails", body: { id: "em_test_1", preview: preview, event: event })
+    result = client.emails.simulate(from: EMAIL[:from], to: [EMAIL[:to]], subject: "Hi {{firstName}}",
+                                    text: "Welcome", variables: { "firstName" => "Alex" }, event: "email.received")
+
+    assert_equal "Hi Alex", result.preview.subject
+    assert_nil result.preview.html
+    assert_equal "email.received", result.event.type
+    assert_equal "em_test_1", result.event.data["email_id"]
+    assert_equal({ "firstName" => "Alex" }, sent_bodies(:post, "/sandbox/emails").last["variables"])
+    assert_not_requested(:post, "#{IsentTest::BASE}/sandbox/emails") { |r| r.headers.key?("Idempotency-Key") }
+  end
+
+  def test_simulate_requires_content
+    assert_raises(ArgumentError) { client.emails.simulate(**EMAIL.except(:html), event: "email.delivered") }
+    assert_not_requested :post, "#{IsentTest::BASE}/sandbox/emails"
   end
 
   def test_times_and_dates_are_sent_as_iso_8601
