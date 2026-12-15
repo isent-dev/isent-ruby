@@ -62,6 +62,18 @@ class ModelsTest < IsentTest::Case
     assert_equal({ name: "a", value: "b" }, detail.to_h[:tags].first)
   end
 
+  def test_sent_content_id_metadata_preserves_the_content_type_wire_name
+    file = { "filename" => "logo.png", "contentType" => "image/png", "size" => 3, "content_id" => "logo" }
+    stub_api(:get, "/emails/em_1", body: { id: "em_1", attachments: [file, file.except("content_id")] })
+    inline, regular = client.emails.get("em_1").attachments
+
+    assert_equal "image/png", inline.content_type
+    assert_equal "logo", inline.content_id
+    assert_equal file, inline.as_json
+    assert_nil regular.content_id
+    refute regular.key?(:content_id)
+  end
+
   def test_pattern_matching
     result = case contact
              in { email: String => email, unsubscribed: false } then email

@@ -64,6 +64,26 @@ class DeliveryMethodTest < IsentTest::Case
     assert_equal "em_1", message.header["X-Isent-Email-Id"].value
   end
 
+  def test_inline_content_ids_match_html_and_regular_files_stay_regular
+    message = Mail.new(from: "from@example.com", to: "to@example.com", subject: "Inline")
+    message.attachments["invoice.pdf"] = "invoice"
+    message.attachments.inline["logo.png"] = { content: "logo", content_id: "<logo@example.com>" }
+    message.attachments.inline["photo.png"] = "photo"
+    photo_url = message.attachments["photo.png"].url
+    html = %(<img src="cid:logo@example.com"><img src="#{photo_url}">)
+    message.html_part = Mail::Part.new(content_type: "text/html", body: html)
+    stub_api(:post, "/emails", body: { id: "em_1" })
+    Isent::DeliveryMethod.new(client: client).deliver!(message)
+    sent = sent_bodies(:post, "/emails").last
+    files = sent["attachments"].to_h { |item| [item["filename"], item] }
+
+    assert_equal html, sent["html"]
+    assert_equal "logo@example.com", files["logo.png"]["content_id"]
+    assert_equal photo_url, "cid:#{files["photo.png"]["content_id"]}"
+    refute files["invoice.pdf"].key?("content_id")
+    refute_predicate message.attachments["invoice.pdf"], :has_content_id?
+  end
+
   def test_single_part_messages
     stub_api(:post, "/emails", body: { id: "em_2" })
     Mailer.plain.deliver_now

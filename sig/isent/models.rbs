@@ -141,6 +141,7 @@ module Isent
 
     class EmailAttachment < Isent::Model
       def filename: () -> String?
+      def content_id: () -> String?
       def content_type: () -> String?
       def size: () -> (String | Integer)?
     end

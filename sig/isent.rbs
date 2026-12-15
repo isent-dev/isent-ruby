@@ -203,7 +203,7 @@ module Isent
     # An attachment given to emails.send: an Attachment, or a Hash with one source.
     type input = Attachment | {
       ?content: String, ?bytes: String, ?path: String | _ToPath, ?io: _Reader, ?url: String,
-      ?filename: String, ?content_type: String
+      ?filename: String, ?content_type: String, ?content_id: String?
     }
 
     interface _Reader
@@ -217,12 +217,13 @@ module Isent
     attr_reader filename: String
     attr_reader content: String
     attr_reader content_type: String?
+    attr_reader content_id: String?
 
-    def initialize: (filename: String, content: String, ?content_type: String?, ?shown_filename: String?) -> void
-    def self.from_path: (String | _ToPath path, ?filename: String?, ?content_type: String?) -> Attachment
-    def self.from_bytes: (String bytes, filename: String, ?content_type: String?) -> Attachment
-    def self.from_io: (_Reader io, ?filename: String?, ?content_type: String?) -> Attachment
-    def self.from_url: (String url, ?filename: String?, ?content_type: String?, ?timeout: Numeric, ?transport: _Transport) -> Attachment
+    def initialize: (filename: String, content: String, ?content_type: String?, ?content_id: String?, ?shown_filename: String?) -> void
+    def self.from_path: (String | _ToPath path, ?filename: String?, ?content_type: String?, ?content_id: String?) -> Attachment
+    def self.from_bytes: (String bytes, filename: String, ?content_type: String?, ?content_id: String?) -> Attachment
+    def self.from_io: (_Reader io, ?filename: String?, ?content_type: String?, ?content_id: String?) -> Attachment
+    def self.from_url: (String url, ?filename: String?, ?content_type: String?, ?content_id: String?, ?timeout: Numeric, ?transport: _Transport) -> Attachment
     def self.encode: (input item, timeout: Numeric, transport: _Transport) -> Hash[Symbol, String]
     def to_h: () -> Hash[Symbol, String]
     def inspect: () -> String

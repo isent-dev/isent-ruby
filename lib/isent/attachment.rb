@@ -11,21 +11,22 @@ module Isent
   #
   # `emails.send(attachments: [...])` also takes hashes, encoded when the email is sent: `{ path: }`, `{ io: }`,
   # `{ bytes: }`, `{ url: }` (downloaded then, within the call's timeout) or `{ content: }` (already base64), each
-  # with optional `filename:` and `content_type:`. Failures raise {Isent::InvalidAttachmentError} (a download that
-  # takes too long raises {Isent::TimeoutError}).
+  # with optional `filename:`, `content_type:` and `content_id:`. Use a bare id like "logo" for an inline file
+  # referenced as "cid:logo" in HTML. Failures raise {Isent::InvalidAttachmentError} (a download that takes too
+  # long raises {Isent::TimeoutError}).
   class Attachment
     SOURCES = %i[content bytes path io url].freeze
-    KEYS = (SOURCES + %i[filename content_type]).freeze
+    KEYS = (SOURCES + %i[filename content_type content_id]).freeze
     MAX_REDIRECTS = 10
     # The most a URL attachment may hold, in bytes: the API's limit for the attachments of one email (3 MB).
     MAX_DOWNLOAD_BYTES = 3 * 1024 * 1024
     KEYWORD_KINDS = %i[key keyreq].freeze
     IS_INT = ::Kernel.instance_method(:instance_of?)
 
-    attr_reader :filename, :content, :content_type
+    attr_reader :filename, :content, :content_type, :content_id
 
     # `content` is base64.
-    def initialize(filename:, content:, content_type: nil, shown_filename: nil)
+    def initialize(filename:, content:, content_type: nil, content_id: nil, shown_filename: nil)
       raise InvalidAttachmentError, "An attachment needs a filename." if Util.blank?(filename)
       raise InvalidAttachmentError, "An attachment's content must be a base64 String." unless content.is_a?(String)
 
@@ -33,35 +34,35 @@ module Isent
       @shown_filename = (shown_filename || @filename).to_s
       @content = content
       @content_type = content_type&.to_s
+      @content_id = content_id&.to_s
     end
 
     class << self
       # Reads a file now. The filename defaults to the file's name.
-      def from_path(path, filename: nil, content_type: nil)
-        bytes = File.binread(path.to_s)
-        new(filename: filename || File.basename(path.to_s), content: encode64(bytes), content_type: content_type)
+      def from_path(path, filename: nil, **)
+        from_bytes(File.binread(path.to_s), filename: filename || File.basename(path.to_s), **)
       rescue SystemCallError, IOError => e
         raise InvalidAttachmentError, "Could not read the attachment #{path}: #{e.message}"
       end
 
       # Raw bytes (a String).
-      def from_bytes(bytes, filename:, content_type: nil)
+      def from_bytes(bytes, filename:, content_type: nil, content_id: nil)
         unless bytes.is_a?(String)
           raise InvalidAttachmentError, "An attachment's bytes must be a String, not #{bytes.class}."
         end
 
-        new(filename: filename, content: encode64(bytes), content_type: content_type)
+        new(filename: filename, content: encode64(bytes), content_type: content_type, content_id: content_id)
       end
 
       # Reads an IO-like object (`read`) from its current position. The filename and content type default to the
       # object's `original_filename` or `path`, and its `content_type`, as an uploaded file has them.
-      def from_io(io, filename: nil, content_type: nil)
+      def from_io(io, filename: nil, content_type: nil, content_id: nil)
         raise InvalidAttachmentError, "An attachment's io must respond to read." unless io.respond_to?(:read)
 
         bytes = io.read
         raise InvalidAttachmentError, "The attachment's io returned no data." unless bytes.is_a?(String)
 
-        new(filename: filename || io_filename(io), content: encode64(bytes),
+        new(filename: filename || io_filename(io), content: encode64(bytes), content_id: content_id,
             content_type: content_type || (io.content_type if io.respond_to?(:content_type)))
       rescue SystemCallError, IOError => e
         raise InvalidAttachmentError, "Could not read the attachment: #{e.message}"
@@ -70,10 +71,10 @@ module Isent
       # Downloads a URL now, following up to 10 redirects to http or https URLs (never from https to http). The
       # filename defaults to the URL's last path segment, the content type to the response's. Takes `timeout`
       # seconds at most per request; a body over 3 MB, the API's limit, raises {Isent::InvalidAttachmentError}.
-      def from_url(url, filename: nil, content_type: nil, timeout: 30, transport: Transport.new)
+      def from_url(url, filename: nil, content_type: nil, content_id: nil, timeout: 30, transport: Transport.new)
         uri = parse_url(url)
         result = download(uri, transport, timeout)
-        new(filename: filename || url_filename(uri), shown_filename: filename || "[from-url]",
+        new(filename: filename || url_filename(uri), shown_filename: filename || "[from-url]", content_id: content_id,
             content: encode64(result.body), content_type: content_type || media_type(result.headers["content-type"]))
       end
 
@@ -100,7 +101,7 @@ module Isent
         sources = SOURCES.select { |key| hash.key?(key) }
         raise InvalidAttachmentError, "An attachment needs one of #{SOURCES.join(", ")}." unless sources.size == 1
 
-        options = { filename: hash[:filename], content_type: hash[:content_type] }
+        options = { filename: hash[:filename], content_type: hash[:content_type], content_id: hash[:content_id] }
         case sources.first
         when :content then new(**options, content: hash[:content])
         when :bytes then from_bytes(hash[:bytes], **options)
@@ -210,7 +211,7 @@ module Isent
     end
 
     # The attachment as the API takes it.
-    def to_h = { filename: filename, content: content, content_type: content_type }.compact
+    def to_h = { filename: filename, content: content, content_type: content_type, content_id: content_id }.compact
 
     def inspect
       "#<#{self.class.name} filename=#{@shown_filename.inspect} content_type=#{content_type.inspect} " \
