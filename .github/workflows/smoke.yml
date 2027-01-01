@@ -107,7 +107,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/smoke-bundle"
           jq -n --arg v "$version" --arg ref "$tag_ref" --arg sha "$tag_sha"             '{source: "registry", version: $v, tagRef: $ref, tagSha: $sha}' > "$RUNNER_TEMP/smoke-bundle/meta.json"
           printf 'VERSION=%s\nTAG_REF=%s\nTAG_SHA=%s\n' "$version" "$tag_ref" "$tag_sha" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.4.13"
           rubygems: "3.6.9"
